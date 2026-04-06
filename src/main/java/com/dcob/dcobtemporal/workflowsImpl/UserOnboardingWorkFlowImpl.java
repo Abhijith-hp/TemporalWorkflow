@@ -97,10 +97,18 @@ public class UserOnboardingWorkFlowImpl implements UserOnboardingWorkFlow {
         String profileResult = createProfilePromise.get();
         System.out.println("Parallel results: " + emailResult + " | " + profileResult);
 
-     
-        currentState = WorkflowState.COMPLETED;
-        System.out.println("Workflow completed successfully");
-        return "COMPLETED: " + emailResult + " | " + profileResult;
+       EarningsWorkflow earningWorkflow = Workflow.newChildWorkflowStub(EarningsWorkflow.class,ChildWorkflowOptions.newBuilder().setTaskQueue("Queue").setWorkflowId("EarningsWorkflow_" + email).build());
+
+       Promise<Double> earningsPromise = Async.function(() -> earningWorkflow.calculateEarnings(email));
+       System.out.println("Waiting for earnings calculation...");
+    //    earningWorkflow.addEarnings(100.0);
+    //    earningWorkflow.addEarnings(50.0);
+       earningWorkflow.finalizeEarnings();
+       double earnings = earningsPromise.get();
+       System.out.println("Earnings calculated: " + earnings);
+       currentState = WorkflowState.COMPLETED;
+       System.out.println("Workflow completed successfully");
+       return "COMPLETED: " + emailResult + " | " + profileResult;
     }
 
 
